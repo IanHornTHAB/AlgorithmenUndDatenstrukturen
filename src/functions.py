@@ -1,6 +1,6 @@
 import json
 
-from src.graph import Graph, Node, Edge
+from graph import Graph, Node, Edge
 
 
 
@@ -62,6 +62,22 @@ def set_restricted(graph, from_node_id, to_node_id, restricted_status=True):
                         break
             return
     print(f"Kante von {from_node_id} nach {to_node_id} wurde nicht gefunden.")
+
+
+
+
+def add_node_to_network(graph, node_id, node_type):
+    """Fügt einen neuen Knoten zum Netzwerk hinzu."""
+    
+    if node_id in graph.nodes:
+        print(f"Fehler: Knoten '{node_id}' existiert bereits.")
+        return
+    
+    new_node = Node(node_id=node_id, node_type=node_type)
+    graph.add_node(new_node)
+    
+    print(f"✓ Knoten '{node_id}' (Typ: {node_type}) wurde hinzugefügt.")
+
 
 
     

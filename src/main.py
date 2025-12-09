@@ -1,4 +1,4 @@
-from src.functions import (
+from functions import (
     load_network,
     set_restricted,
     add_node_to_network,
