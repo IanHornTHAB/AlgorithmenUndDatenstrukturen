@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500" style="background:#f8fafc;font-family:Arial,sans-serif;">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#334155" /></marker><marker id="arrow-restricted" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#dc2626" /></marker></defs>
+<line x1="250.0" y1="50.0" x2="367.6" y2="411.8" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" />
+<text x="308.8" y="224.9" fill="#475569" font-size="12" text-anchor="middle">E:15 C:2</text>
+<line x1="250.0" y1="50.0" x2="132.4" y2="411.8" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="191.2" y="224.9" fill="#475569" font-size="12" text-anchor="middle">E:5 C:4</text>
+<line x1="440.2" y1="188.2" x2="367.6" y2="411.8" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="403.9" y="294.0" fill="#475569" font-size="12" text-anchor="middle">E:4 C:1</text>
+<line x1="367.6" y1="411.8" x2="440.2" y2="188.2" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="403.9" y="294.0" fill="#475569" font-size="12" text-anchor="middle">E:4 C:1</text>
+<line x1="367.6" y1="411.8" x2="59.8" y2="188.2" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="213.7" y="294.0" fill="#475569" font-size="12" text-anchor="middle">E:10 C:3</text>
+<line x1="132.4" y1="411.8" x2="250.0" y2="50.0" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="191.2" y="224.9" fill="#475569" font-size="12" text-anchor="middle">E:5 C:4</text>
+<line x1="59.8" y1="188.2" x2="367.6" y2="411.8" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+<text x="213.7" y="294.0" fill="#475569" font-size="12" text-anchor="middle">E:10 C:3</text>
+<circle cx="250.0" cy="50.0" r="22" fill="#2563eb" stroke="#0f172a" stroke-width="2"/>
+<text x="250.0" y="54.0" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">HUB</text>
+<text x="250.0" y="78.0" fill="#0f172a" font-size="10" text-anchor="middle">distributor</text>
+<circle cx="440.2" cy="188.2" r="22" fill="#16a34a" stroke="#0f172a" stroke-width="2"/>
+<text x="440.2" y="192.2" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">A1</text>
+<text x="440.2" y="216.2" fill="#0f172a" font-size="10" text-anchor="middle">delivery</text>
+<circle cx="367.6" cy="411.8" r="22" fill="#16a34a" stroke="#0f172a" stroke-width="2"/>
+<text x="367.6" y="415.8" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">A2</text>
+<text x="367.6" y="439.8" fill="#0f172a" font-size="10" text-anchor="middle">delivery</text>
+<circle cx="132.4" cy="411.8" r="22" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+<text x="132.4" y="415.8" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">CHARGE</text>
+<text x="132.4" y="439.8" fill="#0f172a" font-size="10" text-anchor="middle">charging</text>
+<circle cx="59.8" cy="188.2" r="22" fill="#2563eb" stroke="#0f172a" stroke-width="2"/>
+<text x="59.8" y="192.2" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">NEU2</text>
+<text x="59.8" y="216.2" fill="#0f172a" font-size="10" text-anchor="middle">distributor</text>
+</svg>
