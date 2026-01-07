@@ -102,6 +102,10 @@ def add_edge_to_network(graph, from_node_id, to_node_id, energy, capacity, bidir
         bidirectional=bidirectional
     )
 
+    for edge in graph.get_neighbors(from_node_id):
+        if new_edge.from_node == edge.from_node and new_edge.to_node == edge.to_node or new_edge.to_node == edge.from_node and new_edge.from_node == edge.to_node:
+            print(f"❌ Fehler: Kante von '{from_node_id}' nach '{to_node_id}' existiert bereits.")
+            return
     
     graph.add_edge(new_edge)
 
