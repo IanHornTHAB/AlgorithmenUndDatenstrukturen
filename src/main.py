@@ -57,6 +57,15 @@ def get_valid_input(prompt, allow_empty=False):
         print("❌ Eingabe darf nicht leer sein. Bitte erneut eingeben.")
 
 
+
+def show_available_nodes(network, exclude=None):
+    for node_id in network.nodes:
+        if exclude and node_id == exclude:
+            continue 
+        print(f"   - {node_id}")
+
+
+
 def handle_show_network(network):
     """Option 1: Netzwerk anzeigen"""
     print("\n" + "="*60)
@@ -81,6 +90,9 @@ def handle_show_network(network):
 def handle_check_reachability(network):
     """Option 2: Erreichbarkeit prüfen (F1)"""
     print("\n📍 Von welchem Knoten aus prüfen?")
+
+    show_available_nodes(network)
+
     start = get_valid_input("   Knoten-ID (z.B. HUB): ").upper()
     check_reachability(network, start)
 
@@ -137,7 +149,11 @@ def handle_add_node(network):
 def handle_add_edge(network):
     """Option 7: Kante hinzufügen (B3)"""
     print("\n➕ Neue Kante hinzufügen")
+
+    show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
+
+    show_available_nodes(network, exclude=from_node)
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
     
     try:
