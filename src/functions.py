@@ -92,7 +92,6 @@ def add_edge_to_network(graph, from_node_id, to_node_id, energy, capacity, bidir
     if to_node_id not in graph.nodes:
         print(f"❌ Fehler: Knoten '{to_node_id}' existiert nicht.")
         return
-    
 
     new_edge = Edge(
         from_node=from_node_id,
@@ -101,12 +100,6 @@ def add_edge_to_network(graph, from_node_id, to_node_id, energy, capacity, bidir
         capacity=capacity,
         bidirectional=bidirectional
     )
-
-    for edge in graph.get_neighbors(from_node_id):
-        if new_edge.from_node == edge.from_node and new_edge.to_node == edge.to_node or new_edge.to_node == edge.from_node and new_edge.from_node == edge.to_node:
-            print(f"❌ Fehler: Kante von '{from_node_id}' nach '{to_node_id}' existiert bereits.")
-            return
-    
     graph.add_edge(new_edge)
 
     richtung = "↔" if bidirectional else "→"
@@ -251,3 +244,73 @@ def find_route(graph, start_node_id, end_node_id):
         print(f"🔢 Anzahl Hops:  {len(path) - 1}")
     
     print(f"\n{'='*50}\n")
+
+
+def analyze_network_resilience(graph):
+    """
+    F4: Analysiert die Ausfallsicherheit des Netzwerks.
+    Findet kritische Verbindungen (Bridges), deren Ausfall das Netzwerk trennt.
+    """
+    from algorithms import find_bridges
+    
+    print(f"\n{'='*60}")
+    print(f"NETZWERK-RESILIENZ-ANALYSE (F4)")
+    print(f"{'='*60}\n")
+    
+    # Bridges finden
+    bridges = find_bridges(graph)
+    
+    # Ergebnisse anzeigen
+    if not bridges:
+        print("✓ HERVORRAGEND! Keine kritischen Korridore gefunden.")
+        print("  → Das Netzwerk ist robust und ausfallsicher.")
+        print("  → Jeder Korridor hat alternative Routen.")
+    else:
+        print(f"🔴 KRITISCHE KORRIDORE (Bridges): {len(bridges)} gefunden\n")
+        print("Diese Flugkorridore sind KRITISCH für die Netzwerk-Konnektivität:")
+        print("Ihr Ausfall würde Teile des Netzwerks unerreichbar machen!\n")
+        
+        for i, (from_node, to_node) in enumerate(bridges, 1):
+            # Finde die Kante für zusätzliche Informationen
+            edge_info = ""
+            for edge in graph.get_neighbors(from_node):
+                if edge.to_node == to_node:
+                    direction = "↔" if edge.bidirectional else "→"
+                    edge_info = f" (Energie: {edge.energy}, Kapazität: {edge.capacity})"
+                    break
+            
+            print(f"   {i}. {from_node} {direction} {to_node}{edge_info}")
+            print(f"      ⚠️  Einzige Verbindung - KEINE alternative Route!")
+        
+        # Empfehlungen
+        print(f"\n{'─'*60}")
+        print("💡 EMPFEHLUNGEN zur Verbesserung der Ausfallsicherheit:\n")
+        print("   1. Füge alternative Routen zu den kritischen Korridoren hinzu")
+        print("   2. Erhöhe die Redundanz durch zusätzliche Verbindungen")
+        print("   3. Priorisiere Wartung und Überwachung dieser Korridore")
+        print("   4. Erstelle Notfallpläne für den Ausfall dieser Verbindungen")
+    
+    # Statistik
+    total_edges = sum(len(edges) for edges in graph.adj.values())
+    if total_edges > 0:
+        critical_percentage = (len(bridges) / total_edges) * 100
+        print(f"\n{'─'*60}")
+        print(f"📊 STATISTIK:")
+        print(f"   • Gesamtzahl Korridore: {total_edges}")
+        print(f"   • Kritische Korridore: {len(bridges)}")
+        print(f"   • Kritikalität: {critical_percentage:.1f}%")
+        
+        if critical_percentage == 0:
+            resilience = "AUSGEZEICHNET ✓✓✓"
+        elif critical_percentage < 20:
+            resilience = "GUT ✓✓"
+        elif critical_percentage < 50:
+            resilience = "MITTEL ✓"
+        else:
+            resilience = "NIEDRIG ⚠️"
+        
+        print(f"   • Resilienz-Bewertung: {resilience}")
+    
+    print(f"\n{'='*60}\n")
+    
+    return bridges

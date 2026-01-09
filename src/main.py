@@ -11,6 +11,7 @@ from functions import (
     update_edge_energy,
     check_reachability,
     find_route,
+    analyze_network_resilience,
 )
 
 
@@ -31,13 +32,14 @@ def print_menu():
     print("  1  │ Netzwerk anzeigen")
     print("  2  │ Erreichbarkeit prüfen (F1)")
     print("  3  │ Effiziente Route berechnen (F2)")
+    print("  4  │ Ausfallsicherheit analysieren (F4)")
     print()
     print("🔧 NETZWERK MODIFIZIEREN")
-    print("  4  │ Sperrzone einrichten (B2)")
-    print("  5  │ Sperrzone aufheben")
-    print("  6  │ Knoten hinzufügen (B3)")
-    print("  7  │ Kante hinzufügen (B3)")
-    print("  8  │ Energiekosten ändern (B3)")
+    print("  5  │ Sperrzone einrichten (B2)")
+    print("  6  │ Sperrzone aufheben")
+    print("  7  │ Knoten hinzufügen (B3)")
+    print("  8  │ Kante hinzufügen (B3)")
+    print("  9  │ Energiekosten ändern (B3)")
     print()
     print("🚪 PROGRAMM")
     print("  0  │ Beenden")
@@ -55,15 +57,6 @@ def get_valid_input(prompt, allow_empty=False):
         if user_input or allow_empty:
             return user_input
         print("❌ Eingabe darf nicht leer sein. Bitte erneut eingeben.")
-
-
-
-def show_available_nodes(network, exclude=None):
-    for node_id in network.nodes:
-        if exclude and node_id == exclude:
-            continue 
-        print(f"   - {node_id}")
-
 
 
 def handle_show_network(network):
@@ -90,9 +83,6 @@ def handle_show_network(network):
 def handle_check_reachability(network):
     """Option 2: Erreichbarkeit prüfen (F1)"""
     print("\n📍 Von welchem Knoten aus prüfen?")
-
-    show_available_nodes(network)
-
     start = get_valid_input("   Knoten-ID (z.B. HUB): ").upper()
     check_reachability(network, start)
 
@@ -103,6 +93,11 @@ def handle_find_route(network):
     start = get_valid_input("   Startknoten (z.B. HUB): ").upper()
     end = get_valid_input("   Zielknoten (z.B. A1): ").upper()
     find_route(network, start, end)
+
+
+def handle_analyze_resilience(network):
+    """Option 4: Ausfallsicherheit analysieren (F4)"""
+    analyze_network_resilience(network)
 
 
 def handle_set_restricted(network):
@@ -149,11 +144,7 @@ def handle_add_node(network):
 def handle_add_edge(network):
     """Option 7: Kante hinzufügen (B3)"""
     print("\n➕ Neue Kante hinzufügen")
-
-    show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
-
-    show_available_nodes(network, exclude=from_node)
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
     
     try:
@@ -215,18 +206,21 @@ def main():
             handle_find_route(network)
         
         elif choice == "4":
-            handle_set_restricted(network)
+            handle_analyze_resilience(network)
         
         elif choice == "5":
-            handle_unset_restricted(network)
+            handle_set_restricted(network)
         
         elif choice == "6":
-            handle_add_node(network)
+            handle_unset_restricted(network)
         
         elif choice == "7":
-            handle_add_edge(network)
+            handle_add_node(network)
         
         elif choice == "8":
+            handle_add_edge(network)
+        
+        elif choice == "9":
             handle_update_energy(network)
         
         elif choice == "0":
@@ -236,7 +230,7 @@ def main():
             break
         
         else:
-            print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-8.")
+            print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-9.")
         
         # Pause, damit Nutzer Ergebnis sehen kann
         input("\n⏸  Drücke Enter, um fortzufahren...")
