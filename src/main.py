@@ -47,16 +47,77 @@ def print_menu():
     print("-"*60)
 
 
-def get_valid_input(prompt, allow_empty=False):
+class CancelOperation(Exception):
+    """Exception zum Abbrechen einer Operation und Rückkehr ins Hauptmenü."""
+    pass
+
+
+def show_available_nodes(network):
+    """
+    Zeigt alle verfügbaren Knoten im Netzwerk an.
+    Hilfsfunktion für Knoten-Eingaben.
+    """
+    print("\n   Verfügbare Knoten:")
+    
+    # Gruppiere nach Typ
+    distributors = []
+    charging = []
+    delivery = []
+    
+    for node in network.nodes.values():
+        if node.type == "distributor":
+            distributors.append(node.id)
+        elif node.type == "charging":
+            charging.append(node.id)
+        elif node.type == "delivery":
+            delivery.append(node.id)
+    
+    # Zeige gruppiert an
+    if distributors:
+        print(f"   🏭 Verteilzentren: {', '.join(distributors)}")
+    if charging:
+        print(f"   🔋 Ladestationen:   {', '.join(charging)}")
+    if delivery:
+        print(f"   📦 Lieferorte:      {', '.join(delivery)}")
+    print()
+
+
+def get_valid_input(prompt, allow_empty=False, allow_cancel=True):
     """
     Hilfsfunktion für Eingabe-Validierung.
     Stellt sicher, dass der Nutzer etwas eingibt.
+    
+    PARAMETER:
+        prompt (str): Der Eingabe-Prompt
+        allow_empty (bool): Erlaubt leere Eingaben
+        allow_cancel (bool): Erlaubt Abbruch mit Enter bei leerer Eingabe
+    
+    RÜCKGABE:
+        str: Die Benutzereingabe
+    
+    EXCEPTION:
+        CancelOperation: Wird geworfen, wenn der User abbricht
     """
     while True:
         user_input = input(prompt).strip()
-        if user_input or allow_empty:
+        
+        # Wenn Eingabe nicht leer ist, gib sie zurück
+        if user_input:
             return user_input
-        print("❌ Eingabe darf nicht leer sein. Bitte erneut eingeben.")
+        
+        # Wenn leere Eingabe erlaubt ist, gib sie zurück
+        if allow_empty:
+            return user_input
+        
+        # Wenn Abbruch erlaubt ist, frage den User
+        if allow_cancel:
+            print("\n💡 Leere Eingabe erkannt.")
+            cancel = input("   Zurück zum Hauptmenü? (j/n): ").lower().strip()
+            if cancel in ['j', 'ja', 'y', 'yes', '']:
+                raise CancelOperation()
+            print("   Okay, bitte erneut eingeben.\n")
+        else:
+            print("❌ Eingabe darf nicht leer sein. Bitte erneut eingeben.")
 
 
 def handle_show_network(network):
@@ -83,6 +144,7 @@ def handle_show_network(network):
 def handle_check_reachability(network):
     """Option 2: Erreichbarkeit prüfen (F1)"""
     print("\n📍 Von welchem Knoten aus prüfen?")
+    show_available_nodes(network)
     start = get_valid_input("   Knoten-ID (z.B. HUB): ").upper()
     check_reachability(network, start)
 
@@ -90,6 +152,7 @@ def handle_check_reachability(network):
 def handle_find_route(network):
     """Option 3: Route berechnen (F2)"""
     print("\n🛫 Routenberechnung")
+    show_available_nodes(network)
     start = get_valid_input("   Startknoten (z.B. HUB): ").upper()
     end = get_valid_input("   Zielknoten (z.B. A1): ").upper()
     find_route(network, start, end)
@@ -103,6 +166,7 @@ def handle_analyze_resilience(network):
 def handle_set_restricted(network):
     """Option 4: Sperrzone einrichten (B2)"""
     print("\n🚫 Korridor sperren")
+    show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
     set_restricted(network, from_node, to_node, restricted_status=True)
@@ -111,6 +175,7 @@ def handle_set_restricted(network):
 def handle_unset_restricted(network):
     """Option 5: Sperrzone aufheben"""
     print("\n✅ Korridor freigeben")
+    show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
     set_restricted(network, from_node, to_node, restricted_status=False)
@@ -144,6 +209,7 @@ def handle_add_node(network):
 def handle_add_edge(network):
     """Option 7: Kante hinzufügen (B3)"""
     print("\n➕ Neue Kante hinzufügen")
+    show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
     
@@ -163,6 +229,7 @@ def handle_add_edge(network):
 def handle_update_energy(network):
     """Option 8: Energiekosten ändern (B3)"""
     print("\n⚡ Energiekosten ändern")
+    show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
     
@@ -193,44 +260,49 @@ def main():
     # Hauptschleife
     while True:
         print_menu()
-        choice = get_valid_input("➤ Deine Wahl: ")
+        choice = get_valid_input("➜ Deine Wahl: ", allow_cancel=False)
         
-        # Menü-Optionen
-        if choice == "1":
-            handle_show_network(network)
+        try:
+            # Menü-Optionen
+            if choice == "1":
+                handle_show_network(network)
+            
+            elif choice == "2":
+                handle_check_reachability(network)
+            
+            elif choice == "3":
+                handle_find_route(network)
+            
+            elif choice == "4":
+                handle_analyze_resilience(network)
+            
+            elif choice == "5":
+                handle_set_restricted(network)
+            
+            elif choice == "6":
+                handle_unset_restricted(network)
+            
+            elif choice == "7":
+                handle_add_node(network)
+            
+            elif choice == "8":
+                handle_add_edge(network)
+            
+            elif choice == "9":
+                handle_update_energy(network)
+            
+            elif choice == "0":
+                print("\n" + "="*60)
+                print("👋 Programm wird beendet. Auf Wiedersehen!")
+                print("="*60 + "\n")
+                break
+            
+            else:
+                print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-9.")
         
-        elif choice == "2":
-            handle_check_reachability(network)
-        
-        elif choice == "3":
-            handle_find_route(network)
-        
-        elif choice == "4":
-            handle_analyze_resilience(network)
-        
-        elif choice == "5":
-            handle_set_restricted(network)
-        
-        elif choice == "6":
-            handle_unset_restricted(network)
-        
-        elif choice == "7":
-            handle_add_node(network)
-        
-        elif choice == "8":
-            handle_add_edge(network)
-        
-        elif choice == "9":
-            handle_update_energy(network)
-        
-        elif choice == "0":
-            print("\n" + "="*60)
-            print("👋 Programm wird beendet. Auf Wiedersehen!")
-            print("="*60 + "\n")
-            break
-        
-        else:
-            print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-9.")
+        except CancelOperation:
+            print("\n↩️  Zurück zum Hauptmenü...")
+            continue
         
         # Pause, damit Nutzer Ergebnis sehen kann
         input("\n⏸  Drücke Enter, um fortzufahren...")

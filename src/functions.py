@@ -251,14 +251,66 @@ def analyze_network_resilience(graph):
     F4: Analysiert die Ausfallsicherheit des Netzwerks.
     Findet kritische Verbindungen (Bridges), deren Ausfall das Netzwerk trennt.
     """
-    from algorithms import find_bridges
+    from algorithms import find_bridges, find_connected_components
     
     print(f"\n{'='*60}")
     print(f"NETZWERK-RESILIENZ-ANALYSE (F4)")
     print(f"{'='*60}\n")
     
+    # Finde zusammenhängende Komponenten
+    components = find_connected_components(graph)
+    
+    # Warnung bei getrennten Netzwerkteilen
+    if len(components) > 1:
+        print(f"⚠️  WARNUNG: Netzwerk besteht aus {len(components)} getrennten Teilen!")
+        for i, component in enumerate(components, 1):
+            nodes_list = ', '.join(sorted(component))
+            print(f"   Teil {i}: {nodes_list} ({len(component)} Knoten)")
+        print()
+    
     # Bridges finden
     bridges = find_bridges(graph)
+    
+    # Zähle Kanten und Korridore
+    total_corridors = 0
+    active_corridors = 0
+    restricted_corridors = 0
+    
+    # Zähle bidirektionale Kanten nur einmal
+    counted_edges = set()
+    total_edges = 0
+    active_edges = 0
+    restricted_edges = 0
+    
+    for node_id in graph.nodes:
+        for edge in graph.get_neighbors(node_id):
+            # Zähle Korridore (jede Richtung einzeln)
+            total_corridors += 1
+            if edge.restricted:
+                restricted_corridors += 1
+            else:
+                active_corridors += 1
+            
+            # Zähle Kanten (bidirektionale nur einmal)
+            edge_pair = tuple(sorted([node_id, edge.to_node]))
+            if edge_pair not in counted_edges:
+                counted_edges.add(edge_pair)
+                total_edges += 1
+                if edge.restricted:
+                    restricted_edges += 1
+                else:
+                    active_edges += 1
+    
+    # Gruppiere Bridges nach Komponenten
+    if len(components) > 1:
+        # Finde heraus, zu welcher Komponente jede Bridge gehört
+        bridges_by_component = [[] for _ in components]
+        for bridge in bridges:
+            from_node, to_node = bridge
+            for i, component in enumerate(components):
+                if from_node in component:
+                    bridges_by_component[i].append(bridge)
+                    break
     
     # Ergebnisse anzeigen
     if not bridges:
@@ -266,21 +318,55 @@ def analyze_network_resilience(graph):
         print("  → Das Netzwerk ist robust und ausfallsicher.")
         print("  → Jeder Korridor hat alternative Routen.")
     else:
-        print(f"🔴 KRITISCHE KORRIDORE (Bridges): {len(bridges)} gefunden\n")
-        print("Diese Flugkorridore sind KRITISCH für die Netzwerk-Konnektivität:")
-        print("Ihr Ausfall würde Teile des Netzwerks unerreichbar machen!\n")
+        # Zähle kritische Kanten und Korridore korrekt
+        critical_edges_set = set()
+        critical_corridors = 0
         
-        for i, (from_node, to_node) in enumerate(bridges, 1):
-            # Finde die Kante für zusätzliche Informationen
-            edge_info = ""
+        for from_node, to_node in bridges:
+            # Zähle Kanten (nur einmal pro Paar)
+            edge_pair = tuple(sorted([from_node, to_node]))
+            critical_edges_set.add(edge_pair)
+            
+            # Zähle Korridore (beide Richtungen bei bidirektionalen Kanten)
             for edge in graph.get_neighbors(from_node):
                 if edge.to_node == to_node:
-                    direction = "↔" if edge.bidirectional else "→"
-                    edge_info = f" (Energie: {edge.energy}, Kapazität: {edge.capacity})"
+                    if edge.bidirectional:
+                        critical_corridors += 2  # Beide Richtungen sind kritisch
+                    else:
+                        critical_corridors += 1  # Nur eine Richtung
                     break
+        
+        critical_edges = len(critical_edges_set)
+        
+        print(f"🔴 KRITISCHE KORRIDORE (Bridges): {critical_corridors} insgesamt gefunden\n")
+        
+        if len(components) > 1:
+            # Zeige Bridges gruppiert nach Komponenten
+            for i, component_bridges in enumerate(bridges_by_component, 1):
+                if component_bridges:
+                    print(f"Teil {i}:")
+                    for j, (from_node, to_node) in enumerate(component_bridges, 1):
+                        # Finde die Kante für zusätzliche Informationen
+                        for edge in graph.get_neighbors(from_node):
+                            if edge.to_node == to_node:
+                                direction = "↔" if edge.bidirectional else "→"
+                                print(f"   {j}. {from_node} {direction} {to_node} (Energie: {edge.energy}, Kapazität: {edge.capacity})")
+                                print(f"      ⚠️  Einzige Verbindung - KEINE alternative Route!")
+                                break
+                    print()
+        else:
+            # Zeige alle Bridges
+            print("Diese Flugkorridore sind KRITISCH für die Netzwerk-Konnektivität:")
+            print("Ihr Ausfall würde Teile des Netzwerks unerreichbar machen!\n")
             
-            print(f"   {i}. {from_node} {direction} {to_node}{edge_info}")
-            print(f"      ⚠️  Einzige Verbindung - KEINE alternative Route!")
+            for i, (from_node, to_node) in enumerate(bridges, 1):
+                # Finde die Kante für zusätzliche Informationen
+                for edge in graph.get_neighbors(from_node):
+                    if edge.to_node == to_node:
+                        direction = "↔" if edge.bidirectional else "→"
+                        print(f"   {i}. {from_node} {direction} {to_node} (Energie: {edge.energy}, Kapazität: {edge.capacity})")
+                        print(f"      ⚠️  Einzige Verbindung - KEINE alternative Route!")
+                        break
         
         # Empfehlungen
         print(f"\n{'─'*60}")
@@ -289,27 +375,49 @@ def analyze_network_resilience(graph):
         print("   2. Erhöhe die Redundanz durch zusätzliche Verbindungen")
         print("   3. Priorisiere Wartung und Überwachung dieser Korridore")
         print("   4. Erstelle Notfallpläne für den Ausfall dieser Verbindungen")
+        
+        if len(components) > 1:
+            print("   5. ⚠️  WICHTIG: Stelle Verbindung zwischen den Netzwerkteilen wieder her!")
     
     # Statistik
-    total_edges = sum(len(edges) for edges in graph.adj.values())
-    if total_edges > 0:
-        critical_percentage = (len(bridges) / total_edges) * 100
+    if active_corridors > 0:
+        critical_percentage = (critical_corridors / active_corridors) * 100
+        
         print(f"\n{'─'*60}")
         print(f"📊 STATISTIK:")
-        print(f"   • Gesamtzahl Korridore: {total_edges}")
-        print(f"   • Kritische Korridore: {len(bridges)}")
+        print(f"   • Netzwerkteile: {len(components)}")
+        print(f"   • Kanten: {total_edges} insgesamt ({active_edges} aktiv, {restricted_edges} gesperrt)")
+        print(f"   • Korridore: {total_corridors} insgesamt ({active_corridors} aktiv, {restricted_corridors} gesperrt)")
+        print(f"   • Kritische Korridore: {critical_corridors} (entspricht {critical_edges} Kanten)")
         print(f"   • Kritikalität: {critical_percentage:.1f}%")
         
-        if critical_percentage == 0:
-            resilience = "AUSGEZEICHNET ✓✓✓"
-        elif critical_percentage < 20:
-            resilience = "GUT ✓✓"
-        elif critical_percentage < 50:
-            resilience = "MITTEL ✓"
+        # Bewertung
+        if len(components) > 1:
+            # Netzwerk ist getrennt → Automatisch KRITISCH
+            if critical_percentage == 0:
+                individual_rating = "AUSGEZEICHNET ✓✓✓"
+            elif critical_percentage < 20:
+                individual_rating = "GUT ✓✓"
+            elif critical_percentage < 50:
+                individual_rating = "MITTEL ✓"
+            else:
+                individual_rating = "NIEDRIG ⚠️"
+            
+            print(f"\n⚠️  GESAMTBEWERTUNG: KRITISCH ⚠️⚠️")
+            print(f"    Das Netzwerk ist in {len(components)} Teile getrennt!")
+            print(f"    Resilienz der einzelnen Teile: {individual_rating}")
         else:
-            resilience = "NIEDRIG ⚠️"
-        
-        print(f"   • Resilienz-Bewertung: {resilience}")
+            # Netzwerk ist zusammenhängend → Normale Bewertung
+            if critical_percentage == 0:
+                resilience = "AUSGEZEICHNET ✓✓✓"
+            elif critical_percentage < 20:
+                resilience = "GUT ✓✓"
+            elif critical_percentage < 50:
+                resilience = "MITTEL ✓"
+            else:
+                resilience = "NIEDRIG ⚠️"
+            
+            print(f"   • Resilienz-Bewertung: {resilience}")
     
     print(f"\n{'='*60}\n")
     
