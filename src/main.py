@@ -291,18 +291,21 @@ def main():
                 handle_analyze_resilience(network)
             
             elif choice == "5":
-                handle_set_restricted(network)
+                handle_optimize_charging_points(network)
             
             elif choice == "6":
-                handle_unset_restricted(network)
+                handle_set_restricted(network)
             
             elif choice == "7":
-                handle_add_node(network)
+                handle_unset_restricted(network)
             
             elif choice == "8":
-                handle_add_edge(network)
+                handle_add_node(network)
             
             elif choice == "9":
+                handle_add_edge(network)
+
+            elif choice == "10":
                 handle_update_energy(network)
             
             elif choice == "0":
@@ -312,7 +315,7 @@ def main():
                 break
             
             else:
-                print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-9.")
+                print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-10.")
         
         except CancelOperation:
             print("\n↩️  Zurück zum Hauptmenü...")
