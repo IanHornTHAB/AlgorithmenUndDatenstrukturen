@@ -12,6 +12,7 @@ from functions import (
     check_reachability,
     find_route,
     analyze_network_resilience,
+    optimize_charging_points,
 )
 
 
@@ -33,13 +34,14 @@ def print_menu():
     print("  2  │ Erreichbarkeit prüfen (F1)")
     print("  3  │ Effiziente Route berechnen (F2)")
     print("  4  │ Ausfallsicherheit analysieren (F4)")
+    print("  5  │ Ladepunktoptimierung (F5)")
     print()
     print("🔧 NETZWERK MODIFIZIEREN")
-    print("  5  │ Sperrzone einrichten (B2)")
-    print("  6  │ Sperrzone aufheben")
-    print("  7  │ Knoten hinzufügen (B3)")
-    print("  8  │ Kante hinzufügen (B3)")
-    print("  9  │ Energiekosten ändern (B3)")
+    print("  6  │ Sperrzone einrichten (B2)")
+    print("  7  │ Sperrzone aufheben")
+    print("  8  │ Knoten hinzufügen (B3)")
+    print("  9  │ Kante hinzufügen (B3)")
+    print(" 10  │ Energiekosten ändern (B3)")
     print()
     print("🚪 PROGRAMM")
     print("  0  │ Beenden")
@@ -163,8 +165,20 @@ def handle_analyze_resilience(network):
     analyze_network_resilience(network)
 
 
+def handle_optimize_charging_points(network):
+    """Option 5: Ladepunktoptimierung (F5)"""
+    print("\n🔋 Ladepunkte optimieren")
+    try:
+        k = int(get_valid_input("   Anzahl Ladepunkte (k): "))
+    except ValueError:
+        print("❌ Ungültige Eingabe. Bitte eine Zahl eingeben.")
+        return
+
+    optimize_charging_points(network, k)
+
+
 def handle_set_restricted(network):
-    """Option 4: Sperrzone einrichten (B2)"""
+    """Option 6: Sperrzone einrichten (B2)"""
     print("\n🚫 Korridor sperren")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
@@ -173,7 +187,7 @@ def handle_set_restricted(network):
 
 
 def handle_unset_restricted(network):
-    """Option 5: Sperrzone aufheben"""
+    """Option 7: Sperrzone aufheben"""
     print("\n✅ Korridor freigeben")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
@@ -182,7 +196,7 @@ def handle_unset_restricted(network):
 
 
 def handle_add_node(network):
-    """Option 6: Knoten hinzufügen (B3)"""
+    """Option 8: Knoten hinzufügen (B3)"""
     print("\n➕ Neuen Knoten hinzufügen")
     node_id = get_valid_input("   Knoten-ID (z.B. CHARGE2): ").upper()
     
@@ -207,7 +221,7 @@ def handle_add_node(network):
 
 
 def handle_add_edge(network):
-    """Option 7: Kante hinzufügen (B3)"""
+    """Option 9: Kante hinzufügen (B3)"""
     print("\n➕ Neue Kante hinzufügen")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
@@ -227,7 +241,7 @@ def handle_add_edge(network):
 
 
 def handle_update_energy(network):
-    """Option 8: Energiekosten ändern (B3)"""
+    """Option 10: Energiekosten ändern (B3)"""
     print("\n⚡ Energiekosten ändern")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
@@ -303,9 +317,6 @@ def main():
         except CancelOperation:
             print("\n↩️  Zurück zum Hauptmenü...")
             continue
-        
-        # Pause, damit Nutzer Ergebnis sehen kann
-        input("\n⏸  Drücke Enter, um fortzufahren...")
 
 
 if __name__ == "__main__":

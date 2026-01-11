@@ -422,3 +422,54 @@ def analyze_network_resilience(graph):
     print(f"\n{'='*60}\n")
     
     return bridges
+
+
+def optimize_charging_points(graph, k):
+    """
+    F5: Optimierte Platzierung von k Ladepunkten.
+    """
+    from algorithms import optimize_charging_points as algo_optimize_charging_points
+
+    if not graph.nodes:
+        print("❌ Fehler: Das Netzwerk ist leer. Keine Optimierung möglich.")
+        return None
+
+    try:
+        k = int(k)
+    except (TypeError, ValueError):
+        print("❌ Fehler: Anzahl der Ladepunkte muss eine ganze Zahl sein.")
+        return None
+
+    if k <= 0:
+        print("❌ Fehler: Anzahl der Ladepunkte muss größer als 0 sein.")
+        return None
+
+    if k > len(graph.nodes):
+        print(f"⚠️  Hinweis: k={k} ist größer als die Knotenanzahl ({len(graph.nodes)}).")
+        print("   → k wird auf die Knotenanzahl begrenzt.")
+        k = len(graph.nodes)
+
+    alpha = 0.5
+
+    print(f"\n{'='*60}")
+    print("LADEPUNKT-OPTIMIERUNG (F5)")
+    print(f"{'='*60}\n")
+
+    result = algo_optimize_charging_points(graph, k, alpha)
+
+    charging_points = result.get("charging_points", [])
+    if not charging_points:
+        print("❌ Keine geeigneten Ladepunkte gefunden.")
+        print(f"\n{'='*60}\n")
+        return result
+
+    print(f"✓ Ladepunkte gesetzt: {', '.join(charging_points)}")
+    print(f"📌 Anzahl Ladepunkte: {len(charging_points)}")
+    print(f"📏 Ø Distanz Knoten → Ladepunkt: {result.get('avg_node_distance', 0):.2f}")
+    print(f"🛣️  Ø Distanz Korridor → Ladepunkt: {result.get('avg_corridor_distance', 0):.2f}")
+    print(f"🏁 Gesamt-Score: {result.get('score', 0):.2f}")
+    print("ℹ️  Gewählte Knoten wurden als Typ 'charging' markiert.")
+
+    print(f"\n{'='*60}\n")
+
+    return result
