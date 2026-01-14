@@ -300,3 +300,136 @@ def minimum_spanning_network(graph):
         return None, float('inf')
 
     return selected, total_cost
+
+
+# ============================================================
+# ALGORITHMUS 4: Ford-Fulkerson / Edmonds-Karp (F3)
+# ZWECK: Berechnet die maximale Lieferkapazität (Max-Flow)
+# KOMPLEXITÄT: O(V * E²) mit BFS
+# ============================================================
+
+def ford_fulkerson_max_flow(graph, source_id, sink_ids):
+    """
+    Berechnet den maximalen Flow von einer Quelle zu einer oder mehreren Senken.
+    
+    Verwendet Ford-Fulkerson Algorithmus mit BFS (Edmonds-Karp Variante).
+    Findet iterativ erweiternde Pfade im Restgraphen und erhöht den Flow.
+    
+    PARAMETER:
+        graph: Das Graphen-Objekt
+        source_id (str): ID des Quellknotens (z.B. Verteilzentrum)
+        sink_ids (list): Liste der Zielknoten-IDs (z.B. Lieferorte)
+    
+    RÜCKGABE:
+        int: Maximaler Flow (Anzahl Drohnen pro Stunde)
+    
+    KOMPLEXITÄT: O(V * E²)
+    
+    ALGORITHMUS (aus Vorlesung):
+        1. Initialisiere alle Flows mit 0
+        2. Solange ein erweiternder Pfad existiert:
+           a. Finde Pfad mit BFS im Restgraphen
+           b. Berechne Bottleneck-Kapazität (Minimum auf Pfad)
+           c. Erhöhe Flow entlang des Pfads
+           d. Aktualisiere Restgraphen
+        3. Gebe finalen Flow zurück
+    """
+    # Erstelle Super-Sink für mehrere Ziele
+    SUPER_SINK = "__SUPER_SINK__"
+    use_super_sink = len(sink_ids) > 1
+    
+    if use_super_sink:
+        target = SUPER_SINK
+    else:
+        target = sink_ids[0]
+    
+    # Initialisiere Residual Graph (Restkapazitäten)
+    # residual[u][v] = verbleibende Kapazität von u nach v
+    residual = {}
+    
+    # Baue Residual Graph auf
+    for node_id in graph.nodes:
+        residual[node_id] = {}
+        
+        # Forward Edges: Kapazität = c(u,v) - f(u,v), initial f=0
+        for edge in graph.get_neighbors(node_id):
+            if not edge.restricted:  # Gesperrte Korridore haben Kapazität 0
+                residual[node_id][edge.to_node] = edge.capacity
+        
+        # Backward Edges: Kapazität = f(u,v), initial f=0
+        # (werden später hinzugefügt, wenn Flow existiert)
+    
+    # Super-Sink: Verbinde alle Zielknoten mit unendlicher Kapazität
+    if use_super_sink:
+        residual[SUPER_SINK] = {}
+        for sink_id in sink_ids:
+            if sink_id not in residual:
+                residual[sink_id] = {}
+            residual[sink_id][SUPER_SINK] = float('inf')
+    
+    def bfs_find_path(source, sink):
+        """
+        Findet einen erweiternden Pfad von source zu sink mit BFS.
+        
+        RÜCKGABE:
+            list: Pfad als Liste von Knoten-IDs, oder None wenn kein Pfad existiert
+        """
+        visited = {source}
+        queue = deque([source])
+        parent = {source: None}
+        
+        while queue:
+            current = queue.popleft()
+            
+            if current == sink:
+                # Pfad gefunden: Rekonstruiere
+                path = []
+                while current is not None:
+                    path.append(current)
+                    current = parent[current]
+                return path[::-1]  # Umkehren
+            
+            # Besuche alle Nachbarn mit positiver Restkapazität
+            if current in residual:
+                for neighbor in residual[current]:
+                    if neighbor not in visited and residual[current][neighbor] > 0:
+                        visited.add(neighbor)
+                        parent[neighbor] = current
+                        queue.append(neighbor)
+        
+        return None  # Kein Pfad gefunden
+    
+    # Ford-Fulkerson Hauptschleife
+    max_flow = 0
+    
+    while True:
+        # Finde erweiternden Pfad mit BFS
+        path = bfs_find_path(source_id, target)
+        
+        if path is None:
+            break  # Kein erweiternder Pfad mehr → Fertig!
+        
+        # Berechne Bottleneck-Kapazität (Minimum auf Pfad)
+        bottleneck = float('inf')
+        for i in range(len(path) - 1):
+            u, v = path[i], path[i + 1]
+            bottleneck = min(bottleneck, residual[u][v])
+        
+        # Erhöhe Flow entlang des Pfads
+        for i in range(len(path) - 1):
+            u, v = path[i], path[i + 1]
+            
+            # Forward Edge: Reduziere Restkapazität
+            residual[u][v] -= bottleneck
+            
+            # Backward Edge: Erhöhe Restkapazität (Undo-Möglichkeit)
+            if v not in residual:
+                residual[v] = {}
+            if u not in residual[v]:
+                residual[v][u] = 0
+            residual[v][u] += bottleneck
+        
+        # Erhöhe Gesamt-Flow
+        max_flow += bottleneck
+    
+    return max_flow

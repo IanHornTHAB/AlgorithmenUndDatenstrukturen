@@ -452,3 +452,58 @@ def calculate_communication_network(graph):
     print(f"\n{'='*60}\n")
 
     return edges, total_cost
+
+
+# ============================================================
+# F3: Lieferkapazität berechnen
+# ============================================================
+
+def calculate_delivery_capacity(graph, source_id, target_ids):
+    """
+    F3: Berechnet die maximale Lieferkapazität von einem Verteilzentrum
+    zu einem städtischen Gebiet (mehrere Lieferorte).
+    
+    Verwendet Ford-Fulkerson Algorithmus (mit BFS = Edmonds-Karp).
+    
+    PARAMETER:
+        graph: Das Graphen-Objekt
+        source_id (str): ID des Quellknotens (Verteilzentrum)
+        target_ids (list): Liste der Zielknoten-IDs (Lieferorte im Gebiet)
+    
+    RÜCKGABE:
+        int: Maximale Anzahl Drohnen, die gleichzeitig geliefert werden können
+    """
+    from algorithms import ford_fulkerson_max_flow
+    
+    # Validierung
+    if source_id not in graph.nodes:
+        print(f"❌ Fehler: Quellknoten '{source_id}' existiert nicht.")
+        return 0
+    
+    for target_id in target_ids:
+        if target_id not in graph.nodes:
+            print(f"❌ Fehler: Zielknoten '{target_id}' existiert nicht.")
+            return 0
+    
+    # Berechne Max-Flow
+    max_flow = ford_fulkerson_max_flow(graph, source_id, target_ids)
+    
+    # Ausgabe
+    print(f"\n📊 Lieferkapazität berechnet")
+    print(f"{'─' * 60}")
+    print(f"   Von: {source_id} ({graph.nodes[source_id].type})")
+    print(f"   Zu Gebiet: {', '.join(target_ids)}")
+    print(f"\n✓ Maximale Lieferkapazität: {max_flow} Drohnen/Stunde")
+    print(f"\n💡 Bedeutung:")
+    print(f"   Es können maximal {max_flow} Drohnen gleichzeitig von {source_id}")
+    print(f"   zu den Lieferorten im Gebiet fliegen, ohne dass Korridore")
+    print(f"   überlastet werden.")
+    
+    # Zusätzliche Informationen
+    print(f"\n📋 Details:")
+    print(f"   • Berücksichtigt Korridor-Kapazitäten")
+    print(f"   • Berücksichtigt gesperrte Korridore")
+    print(f"   • Findet optimale Routenverteilung")
+    print(f"   • Algorithmus: Ford-Fulkerson (Edmonds-Karp)")
+    
+    return max_flow
