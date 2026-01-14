@@ -12,6 +12,7 @@ from functions import (
     check_reachability,
     find_route,
     analyze_network_resilience,
+    calculate_communication_network,
 )
 
 
@@ -33,6 +34,7 @@ def print_menu():
     print("  2  │ Erreichbarkeit prüfen (F1)")
     print("  3  │ Effiziente Route berechnen (F2)")
     print("  4  │ Ausfallsicherheit analysieren (F4)")
+    print(" 10  │ Kommunikationsnetz berechnen (F6)")
     print()
     print("🔧 NETZWERK MODIFIZIEREN")
     print("  5  │ Sperrzone einrichten (B2)")
@@ -163,6 +165,11 @@ def handle_analyze_resilience(network):
     analyze_network_resilience(network)
 
 
+def handle_calculate_communication_network(network):
+    """Option 10: Kommunikationsnetz berechnen (F6)"""
+    calculate_communication_network(network)
+
+
 def handle_set_restricted(network):
     """Option 4: Sperrzone einrichten (B2)"""
     print("\n🚫 Korridor sperren")
@@ -275,7 +282,10 @@ def main():
             
             elif choice == "4":
                 handle_analyze_resilience(network)
-            
+
+            elif choice == "10":
+                handle_calculate_communication_network(network)
+
             elif choice == "5":
                 handle_set_restricted(network)
             
@@ -298,7 +308,7 @@ def main():
                 break
             
             else:
-                print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-9.")
+                print("\n❌ Ungültige Eingabe. Bitte wähle eine Option von 0-10.")
         
         except CancelOperation:
             print("\n↩️  Zurück zum Hauptmenü...")

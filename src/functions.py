@@ -422,3 +422,37 @@ def analyze_network_resilience(graph):
     print(f"\n{'='*60}\n")
     
     return bridges
+
+
+def calculate_communication_network(graph):
+    """
+    F6: Berechnet ein Kommunikationsnetz mit minimalen Gesamtkosten.
+    Nutzt den Minimum Spanning Tree (Kruskal).
+    """
+    from algorithms import minimum_spanning_network
+
+    print(f"\n{'='*60}")
+    print("KOMMUNIKATIONSNETZ (F6)")
+    print(f"{'='*60}\n")
+
+    edges, total_cost = minimum_spanning_network(graph)
+
+    if edges is None:
+        print("FEHLER: Kein durchgaengiges Netz moeglich.")
+        print("Das Netzwerk ist nicht vollstaendig verbunden oder es fehlen nutzbare Kanten.")
+        print(f"\n{'='*60}\n")
+        return None, float('inf')
+
+    if not edges:
+        print("Keine Links notwendig (0 oder 1 Knoten).")
+        print(f"\n{'='*60}\n")
+        return edges, total_cost
+
+    print("Ausgewaehlte Verbindungen:")
+    for idx, (node_a, node_b, cost) in enumerate(edges, 1):
+        print(f"  {idx}. {node_a} <-> {node_b} (Kosten: {cost})")
+
+    print(f"\nGesamtkosten: {total_cost}")
+    print(f"\n{'='*60}\n")
+
+    return edges, total_cost
