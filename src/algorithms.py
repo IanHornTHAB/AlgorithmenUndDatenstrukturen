@@ -333,3 +333,86 @@ def optimize_charging_points(graph, k, alpha=0.5):
         "method": "greedy",
         "alpha": alpha,
     }
+
+# ============================================================
+# ALGORITHMUS 4: Minimum Spanning Tree (F6)
+# ZWECK: Minimiert die Gesamtkosten des Kommunikationsnetzes
+# KOMPLEXITAT: O(E log E) mit Kruskal
+# ============================================================
+
+def minimum_spanning_network(graph):
+    """
+    Berechnet ein Kommunikationsnetz mit minimalen Gesamtkosten.
+
+    Verwendet Kruskal's Algorithmus (Union-Find).
+
+    RUECKGABE:
+        tuple: (edges, total_cost)
+            edges: Liste von Tupeln (node_a, node_b, cost)
+            total_cost: Summe der Kosten
+        Falls der Graph nicht vollstaendig verbunden ist: (None, inf)
+
+    KOMPLEXITAT: O(E log E)
+    """
+    if not graph.nodes:
+        return [], 0
+
+    # Sammle Kanten ohne Duplikate (bidirektionale nur einmal)
+    edge_by_pair = {}
+    for node_id in graph.nodes:
+        for edge in graph.get_neighbors(node_id):
+            if edge.restricted:
+                continue
+
+            from_node = edge.from_node
+            to_node = edge.to_node
+            if from_node == to_node:
+                continue
+
+            pair = tuple(sorted([from_node, to_node]))
+            cost = edge.energy
+            existing = edge_by_pair.get(pair)
+            if existing is None or cost < existing[2]:
+                edge_by_pair[pair] = (pair[0], pair[1], cost)
+
+    edges = list(edge_by_pair.values())
+    edges.sort(key=lambda item: item[2])
+
+    # Union-Find (Disjoint Set Union)
+    parent = {node_id: node_id for node_id in graph.nodes}
+    rank = {node_id: 0 for node_id in graph.nodes}
+
+    def find(node_id):
+        while parent[node_id] != node_id:
+            parent[node_id] = parent[parent[node_id]]
+            node_id = parent[node_id]
+        return node_id
+
+    def union(a, b):
+        root_a = find(a)
+        root_b = find(b)
+        if root_a == root_b:
+            return False
+        if rank[root_a] < rank[root_b]:
+            parent[root_a] = root_b
+        elif rank[root_a] > rank[root_b]:
+            parent[root_b] = root_a
+        else:
+            parent[root_b] = root_a
+            rank[root_a] += 1
+        return True
+
+    selected = []
+    total_cost = 0
+
+    for node_a, node_b, cost in edges:
+        if union(node_a, node_b):
+            selected.append((node_a, node_b, cost))
+            total_cost += cost
+            if len(selected) == len(graph.nodes) - 1:
+                break
+
+    if len(selected) != len(graph.nodes) - 1 and len(graph.nodes) > 1:
+        return None, float('inf')
+
+    return selected, total_cost
