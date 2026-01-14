@@ -49,7 +49,10 @@ def load_network(filename):
 
 
 def set_restricted(graph, from_node_id, to_node_id, restricted_status=True):
-    """B2: Setzt einen Flugkorridor auf gesperrt oder frei."""
+    """B2: Setzt einen Flugkorridor auf gesperrt oder frei.
+    
+    Wichtig: Sperrt nur die angegebene Richtung, nicht automatisch die Gegenrichtung!
+    """
     
     for edge in graph.get_neighbors(from_node_id):
         if edge.to_node == to_node_id:
@@ -57,16 +60,9 @@ def set_restricted(graph, from_node_id, to_node_id, restricted_status=True):
                 
             status_text = "gesperrt" if restricted_status else "freigegeben"
             print(f"✓ Korridor {from_node_id} → {to_node_id} wurde {status_text}.")
-
-            if edge.bidirectional:
-                for reverse_edge in graph.get_neighbors(to_node_id):
-                    if reverse_edge.to_node == from_node_id:
-                        reverse_edge.restricted = restricted_status
-                        print(f"✓ Gegenrichtung {to_node_id} → {from_node_id} wurde auch {status_text}.")
-                        break
             return
     
-    print(f"❌ Fehler: Kante von {from_node_id} nach {to_node_id} wurde nicht gefunden.")
+    print(f"❌ Fehler: Korridor {from_node_id} → {to_node_id} wurde nicht gefunden.")
 
 
 def add_node_to_network(graph, node_id, node_type):
@@ -135,7 +131,7 @@ def check_reachability(graph, start_node_id):
     F1: Prüft, welche Knoten von einem Startknoten aus erreichbar sind.
     Verwendet BFS (Breadth-First Search).
     """
-    from algorithmsbfs import bfs_reachable
+    from algorithms import bfs_reachable
     
     # Validierung
     if start_node_id not in graph.nodes:
@@ -423,56 +419,6 @@ def analyze_network_resilience(graph):
     
     return bridges
 
-
-def optimize_charging_points(graph, k):
-    """
-    F5: Optimierte Platzierung von k Ladepunkten.
-    """
-    from algorithms import optimize_charging_points as algo_optimize_charging_points
-
-    if not graph.nodes:
-        print("❌ Fehler: Das Netzwerk ist leer. Keine Optimierung möglich.")
-        return None
-
-    try:
-        k = int(k)
-    except (TypeError, ValueError):
-        print("❌ Fehler: Anzahl der Ladepunkte muss eine ganze Zahl sein.")
-        return None
-
-    if k <= 0:
-        print("❌ Fehler: Anzahl der Ladepunkte muss größer als 0 sein.")
-        return None
-
-    if k > len(graph.nodes):
-        print(f"⚠️  Hinweis: k={k} ist größer als die Knotenanzahl ({len(graph.nodes)}).")
-        print("   → k wird auf die Knotenanzahl begrenzt.")
-        k = len(graph.nodes)
-
-    alpha = 0.5
-
-    print(f"\n{'='*60}")
-    print("LADEPUNKT-OPTIMIERUNG (F5)")
-    print(f"{'='*60}\n")
-
-    result = algo_optimize_charging_points(graph, k, alpha)
-
-    charging_points = result.get("charging_points", [])
-    if not charging_points:
-        print("❌ Keine geeigneten Ladepunkte gefunden.")
-        print(f"\n{'='*60}\n")
-        return result
-
-    print(f"✓ Ladepunkte gesetzt: {', '.join(charging_points)}")
-    print(f"📌 Anzahl Ladepunkte: {len(charging_points)}")
-    print(f"📏 Ø Distanz Knoten → Ladepunkt: {result.get('avg_node_distance', 0):.2f}")
-    print(f"🛣️  Ø Distanz Korridor → Ladepunkt: {result.get('avg_corridor_distance', 0):.2f}")
-    print(f"🏁 Gesamt-Score: {result.get('score', 0):.2f}")
-    print("ℹ️  Gewählte Knoten wurden als Typ 'charging' markiert.")
-
-    print(f"\n{'='*60}\n")
-
-    return result
 
 def calculate_communication_network(graph):
     """
