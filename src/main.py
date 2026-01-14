@@ -13,6 +13,7 @@ from functions import (
     find_route,
     analyze_network_resilience,
     optimize_charging_points,
+    calculate_communication_network,
 )
 
 
@@ -35,13 +36,13 @@ def print_menu():
     print("  3  │ Effiziente Route berechnen (F2)")
     print("  4  │ Ausfallsicherheit analysieren (F4)")
     print("  5  │ Ladepunktoptimierung (F5)")
+    print(" 10  │ Kommunikationsnetz berechnen (F6)")
     print()
     print("🔧 NETZWERK MODIFIZIEREN")
-    print("  6  │ Sperrzone einrichten (B2)")
-    print("  7  │ Sperrzone aufheben")
-    print("  8  │ Knoten hinzufügen (B3)")
-    print("  9  │ Kante hinzufügen (B3)")
-    print(" 10  │ Energiekosten ändern (B3)")
+    print("  6  │ Sperrzone setzen/aufheben (B2)")
+    print("  7  │ Knoten hinzufügen (B3)")
+    print("  8  │ Kante hinzufügen (B3)")
+    print("  9  │ Energiekosten ändern (B3)")
     print()
     print("🚪 PROGRAMM")
     print("  0  │ Beenden")
@@ -177,26 +178,24 @@ def handle_optimize_charging_points(network):
     optimize_charging_points(network, k)
 
 
+def handle_calculate_communication_network(network):
+    """Option 10: Kommunikationsnetz berechnen (F6)"""
+    calculate_communication_network(network)
+
+
 def handle_set_restricted(network):
-    """Option 6: Sperrzone einrichten (B2)"""
-    print("\n🚫 Korridor sperren")
+    """Option 6: Sperrzone setzen/aufheben (B2)"""
+    print("\n🚫 Korridorstatus ändern")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
     to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
-    set_restricted(network, from_node, to_node, restricted_status=True)
-
-
-def handle_unset_restricted(network):
-    """Option 7: Sperrzone aufheben"""
-    print("\n✅ Korridor freigeben")
-    show_available_nodes(network)
-    from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
-    to_node = get_valid_input("   Zu Knoten (z.B. A1): ").upper()
-    set_restricted(network, from_node, to_node, restricted_status=False)
+    status_input = get_valid_input("   Sperren? (j/n): ").lower().strip()
+    restricted_status = status_input in ["j", "ja", "y", "yes"]
+    set_restricted(network, from_node, to_node, restricted_status=restricted_status)
 
 
 def handle_add_node(network):
-    """Option 8: Knoten hinzufügen (B3)"""
+    """Option 7: Knoten hinzufügen (B3)"""
     print("\n➕ Neuen Knoten hinzufügen")
     node_id = get_valid_input("   Knoten-ID (z.B. CHARGE2): ").upper()
     
@@ -221,7 +220,7 @@ def handle_add_node(network):
 
 
 def handle_add_edge(network):
-    """Option 9: Kante hinzufügen (B3)"""
+    """Option 8: Kante hinzufügen (B3)"""
     print("\n➕ Neue Kante hinzufügen")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
@@ -241,7 +240,7 @@ def handle_add_edge(network):
 
 
 def handle_update_energy(network):
-    """Option 10: Energiekosten ändern (B3)"""
+    """Option 9: Energiekosten ändern (B3)"""
     print("\n⚡ Energiekosten ändern")
     show_available_nodes(network)
     from_node = get_valid_input("   Von Knoten (z.B. HUB): ").upper()
@@ -289,7 +288,7 @@ def main():
             
             elif choice == "4":
                 handle_analyze_resilience(network)
-            
+
             elif choice == "5":
                 handle_optimize_charging_points(network)
             
@@ -297,16 +296,16 @@ def main():
                 handle_set_restricted(network)
             
             elif choice == "7":
-                handle_unset_restricted(network)
-            
-            elif choice == "8":
                 handle_add_node(network)
             
-            elif choice == "9":
+            elif choice == "8":
                 handle_add_edge(network)
 
-            elif choice == "10":
+            elif choice == "9":
                 handle_update_energy(network)
+
+            elif choice == "10":
+                handle_calculate_communication_network(network)
             
             elif choice == "0":
                 print("\n" + "="*60)
