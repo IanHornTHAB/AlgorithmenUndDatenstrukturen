@@ -171,7 +171,7 @@ def handle_calculate_delivery_capacity(network):
     print("\n📦 Lieferkapazität berechnen")
     show_available_nodes(network)
     
-    # Quelle (Verteilzentrum)
+    # Start (Verteilzentrum)
     source = get_valid_input("   Verteilzentrum (z.B. HUB): ").upper()
     
     # Zielgebiet (mehrere Lieferorte)
@@ -228,25 +228,42 @@ def handle_remove_restricted(network):
     for i, (from_node, to_node, energy) in enumerate(restricted_corridors, 1):
         print(f"   {i}. {from_node} → {to_node}  (Energie: {energy})")
     
-    print("\n   Welchen Korridor möchtest du freigeben?")
+    print("\n   Welche Korridore möchtest du freigeben?")
+    print("   (Mehrere Nummern mit Komma trennen, z.B. 1, 2, 3)")
     try:
-        choice = int(get_valid_input("   Nummer eingeben (1-{0}): ".format(len(restricted_corridors))))
+        choices_input = get_valid_input("   Nummern eingeben: ")
+        choices = [int(x.strip()) for x in choices_input.replace(',', ' ').split()]
         
-        if 1 <= choice <= len(restricted_corridors):
-            from_node, to_node, _ = restricted_corridors[choice - 1]
-            set_restricted(network, from_node, to_node, restricted_status=False)
+        if not choices:
+            print("\n❌ Keine Nummern eingegeben!")
         else:
-            print(f"\n❌ Ungültige Nummer! Bitte wähle zwischen 1 und {len(restricted_corridors)}.")
+            freed_count = 0
+            for choice in choices:
+                if 1 <= choice <= len(restricted_corridors):
+                    from_node, to_node, _ = restricted_corridors[choice - 1]
+                    set_restricted(network, from_node, to_node, restricted_status=False)
+                    freed_count += 1
+                else:
+                    print(f"\n⚠️  Nummer {choice} ist ungültig (muss zwischen 1 und {len(restricted_corridors)} sein).")
+            
+            if freed_count > 0:
+                print(f"\n✓ {freed_count} Korridor(e) erfolgreich freigegeben!")
     except ValueError:
-        print("\n❌ Ungültige Eingabe! Bitte gib eine Nummer ein.")
+        print("\n❌ Ungültige Eingabe! Bitte gib Nummern ein (z.B. 1, 2, 3).")
     
     input("\n⏎ Drücke Enter zum Fortfahren...")
 
 
 def handle_add_node(network):
     """Option 9: Knoten hinzufügen (B3)"""
-    print("\n➕ Neuen Knoten hinzufügen")
+    print("\n➡️ Neuen Knoten hinzufügen")
     node_id = get_valid_input("   Knoten-ID (z.B. CHARGE2): ").upper()
+    
+    # Frühe Validierung: Prüfe, ob Knoten bereits existiert
+    if node_id in network.nodes:
+        print(f"\n❌ Fehler: Knoten '{node_id}' existiert bereits.")
+        input("\n⏎ Drücke Enter zum Fortfahren...")
+        return
     
     print("\n   Knotentyp wählen:")
     print("     1 = distributor (Verteilzentrum)")
