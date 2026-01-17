@@ -475,15 +475,49 @@ def calculate_delivery_capacity(graph, source_id, target_ids):
     """
     from algorithms import ford_fulkerson_max_flow
     
-    # Validierung
+    # Validierung 1: Quellknoten existiert
     if source_id not in graph.nodes:
         print(f"❌ Fehler: Quellknoten '{source_id}' existiert nicht.")
         return 0
     
+    # Validierung 2: Quellknoten ist ein Verteilzentrum
+    if graph.nodes[source_id].type != "distributor":
+        print(f"❌ Fehler: '{source_id}' ist kein Verteilzentrum.")
+        print(f"   Typ: {graph.nodes[source_id].type}")
+        print(f"   Nur Verteilzentren (distributor) können als Startpunkt verwendet werden.")
+        return 0
+    
+    # Validierung 3: Mindestens ein Zielknoten
+    if not target_ids or len(target_ids) == 0:
+        print(f"❌ Fehler: Keine Zielknoten angegeben.")
+        print(f"   Bitte gib mindestens einen Lieferort an.")
+        return 0
+    
+    # Validierung 4: Alle Zielknoten existieren
     for target_id in target_ids:
         if target_id not in graph.nodes:
             print(f"❌ Fehler: Zielknoten '{target_id}' existiert nicht.")
             return 0
+    
+    # Validierung 5: Alle Zielknoten sind Lieferorte
+    for target_id in target_ids:
+        if graph.nodes[target_id].type != "delivery":
+            print(f"❌ Fehler: '{target_id}' ist kein Lieferort.")
+            print(f"   Typ: {graph.nodes[target_id].type}")
+            print(f"   Nur Lieferorte (delivery) können als Ziel verwendet werden.")
+            return 0
+    
+    # Validierung 6: Quelle darf nicht in Zielen enthalten sein
+    if source_id in target_ids:
+        print(f"❌ Fehler: Startknoten '{source_id}' kann nicht gleichzeitig Zielknoten sein.")
+        print(f"   Bitte wähle unterschiedliche Knoten für Start und Ziel.")
+        return 0
+    
+    # Validierung 7: Keine Duplikate in Zielen
+    if len(target_ids) != len(set(target_ids)):
+        print(f"❌ Fehler: Zielknoten enthalten Duplikate.")
+        print(f"   Bitte gib jeden Lieferort nur einmal an.")
+        return 0
     
     # Berechne Max-Flow
     max_flow = ford_fulkerson_max_flow(graph, source_id, target_ids)
