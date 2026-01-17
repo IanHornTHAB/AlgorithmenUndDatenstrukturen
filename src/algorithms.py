@@ -219,122 +219,6 @@ def find_bridges(graph):
     return bridges
 
 # ============================================================
-# ALGORITHMUS 5: Ladepunktoptimierung (F5) – simple Greedy-Lösung
-# ============================================================
-
-def optimize_charging_points(graph, k, alpha=0.5):
-    """
-    Platziert k Ladepunkte so, dass
-    - die durchschnittliche Entfernung zu Ladepunkten klein wird
-    - und Lieferkorridore (Kanten) gut versorgt sind.
-
-    Umsetzung (einfach + reicht meist für die Aufgabe):
-    - Distanz = kürzeste Pfad-Energie (Dijkstra)
-    - Score = alpha * Ø(Knoten->Ladepunkt) + (1-alpha) * Ø(Korridor->Ladepunkt)
-    - Greedy: Ladepunkte nacheinander hinzufügen, jeweils den besten nächsten wählen
-    """
-    k = int(k)
-    alpha = float(alpha)
-    alpha = max(0.0, min(1.0, alpha))  # clamp auf [0,1]
-
-    nodes = sorted(graph.nodes.keys())
-    if k <= 0 or not nodes:
-        return {"charging_points": [], "score": float("inf"), "method": "greedy"}
-
-    k = min(k, len(nodes))
-
-    # -------- Dijkstra: Distanz von start zu allen Knoten (gerichtet, wie Graph ihn gibt) --------
-    def dijkstra_all(start):
-        dist = {n: float("inf") for n in nodes}
-        dist[start] = 0.0
-        pq = [(0.0, start)]
-        while pq:
-            d, u = heapq.heappop(pq)
-            if d != dist[u]:
-                continue
-            for e in graph.get_neighbors(u):
-                if e.restricted:
-                    continue
-                v = e.to_node
-                nd = d + e.energy
-                if nd < dist[v]:
-                    dist[v] = nd
-                    heapq.heappush(pq, (nd, v))
-        return dist
-
-    # All-Pairs Distanzen (bei euren Netzen typischerweise klein genug)
-    dist_from = {s: dijkstra_all(s) for s in nodes}
-
-    # -------- "Lieferkorridore": einzigartige Korridore (bidirektional nur 1x zählen) --------
-    corridors = []
-    seen = set()
-    for u in nodes:
-        for e in graph.get_neighbors(u):
-            if e.restricted:
-                continue
-            v = e.to_node
-            key = tuple(sorted((u, v)))  # zählt u<->v nur einmal
-            if key in seen:
-                continue
-            seen.add(key)
-            corridors.append((u, v))
-
-    # -------- Score eines Ladepunkt-Sets berechnen --------
-    PENALTY = 10**9  # falls was nicht erreichbar ist, wird es sehr "teuer"
-
-    def eval_set(charging_points):
-        if not charging_points:
-            return float("inf"), float("inf"), float("inf")
-
-        # Distanz jedes Knotens zum nächsten Ladepunkt
-        min_d = {}
-        for n in nodes:
-            best = min(dist_from[n].get(c, float("inf")) for c in charging_points)
-            min_d[n] = best if best != float("inf") else PENALTY
-
-        avg_node = sum(min_d.values()) / len(nodes)
-
-        # Korridor "gut versorgt": min( Distanz von u, Distanz von v ) zum Ladepunkt
-        if corridors:
-            avg_corr = sum(min(min_d[u], min_d[v]) for u, v in corridors) / len(corridors)
-        else:
-            avg_corr = avg_node
-
-        score = alpha * avg_node + (1 - alpha) * avg_corr
-        return score, avg_node, avg_corr
-
-    # -------- Greedy-Auswahl --------
-    chosen = []
-    remaining = nodes[:]
-
-    for _ in range(k):
-        best_cand = None
-        best_score = float("inf")
-
-        for c in remaining:
-            s, _, _ = eval_set(chosen + [c])
-            if s < best_score:
-                best_score = s
-                best_cand = c
-
-        chosen.append(best_cand)
-        remaining.remove(best_cand)
-
-    score, avg_node, avg_corr = eval_set(chosen)
-    # --- (NEU) Ladepunkte wirklich im Netz "platzieren": Node-Typ setzen ---
-    for node_id in chosen:
-        graph.nodes[node_id].type = "charging"
-    
-    return {
-        "charging_points": chosen,
-        "score": score,
-        "avg_node_distance": avg_node,
-        "avg_corridor_distance": avg_corr,
-        "method": "greedy",
-        "alpha": alpha,
-    }
-
-# ============================================================
 # ALGORITHMUS 4: Minimum Spanning Tree (F6)
 # ZWECK: Minimiert die Gesamtkosten des Kommunikationsnetzes
 # KOMPLEXITAT: O(E log E) mit Kruskal
@@ -416,3 +300,136 @@ def minimum_spanning_network(graph):
         return None, float('inf')
 
     return selected, total_cost
+
+
+# ============================================================
+# ALGORITHMUS 4: Ford-Fulkerson / Edmonds-Karp (F3)
+# ZWECK: Berechnet die maximale Lieferkapazität (Max-Flow)
+# KOMPLEXITÄT: O(V * E²) mit BFS
+# ============================================================
+
+def ford_fulkerson_max_flow(graph, source_id, sink_ids):
+    """
+    Berechnet den maximalen Flow von einer Quelle zu einer oder mehreren Senken.
+    
+    Verwendet Ford-Fulkerson Algorithmus mit BFS (Edmonds-Karp Variante).
+    Findet iterativ erweiternde Pfade im Restgraphen und erhöht den Flow.
+    
+    PARAMETER:
+        graph: Das Graphen-Objekt
+        source_id (str): ID des Quellknotens (z.B. Verteilzentrum)
+        sink_ids (list): Liste der Zielknoten-IDs (z.B. Lieferorte)
+    
+    RÜCKGABE:
+        int: Maximaler Flow (Anzahl Drohnen pro Stunde)
+    
+    KOMPLEXITÄT: O(V * E²)
+    
+    ALGORITHMUS (aus Vorlesung):
+        1. Initialisiere alle Flows mit 0
+        2. Solange ein erweiternder Pfad existiert:
+           a. Finde Pfad mit BFS im Restgraphen
+           b. Berechne Bottleneck-Kapazität (Minimum auf Pfad)
+           c. Erhöhe Flow entlang des Pfads
+           d. Aktualisiere Restgraphen
+        3. Gebe finalen Flow zurück
+    """
+    # Erstelle Super-Sink für mehrere Ziele
+    SUPER_SINK = "__SUPER_SINK__"
+    use_super_sink = len(sink_ids) > 1
+    
+    if use_super_sink:
+        target = SUPER_SINK
+    else:
+        target = sink_ids[0]
+    
+    # Initialisiere Residual Graph (Restkapazitäten)
+    # residual[u][v] = verbleibende Kapazität von u nach v
+    residual = {}
+    
+    # Baue Residual Graph auf
+    for node_id in graph.nodes:
+        residual[node_id] = {}
+        
+        # Forward Edges: Kapazität = c(u,v) - f(u,v), initial f=0
+        for edge in graph.get_neighbors(node_id):
+            if not edge.restricted:  # Gesperrte Korridore haben Kapazität 0
+                residual[node_id][edge.to_node] = edge.capacity
+        
+        # Backward Edges: Kapazität = f(u,v), initial f=0
+        # (werden später hinzugefügt, wenn Flow existiert)
+    
+    # Super-Sink: Verbinde alle Zielknoten mit unendlicher Kapazität
+    if use_super_sink:
+        residual[SUPER_SINK] = {}
+        for sink_id in sink_ids:
+            if sink_id not in residual:
+                residual[sink_id] = {}
+            residual[sink_id][SUPER_SINK] = float('inf')
+    
+    def bfs_find_path(source, sink):
+        """
+        Findet einen erweiternden Pfad von source zu sink mit BFS.
+        
+        RÜCKGABE:
+            list: Pfad als Liste von Knoten-IDs, oder None wenn kein Pfad existiert
+        """
+        visited = {source}
+        queue = deque([source])
+        parent = {source: None}
+        
+        while queue:
+            current = queue.popleft()
+            
+            if current == sink:
+                # Pfad gefunden: Rekonstruiere
+                path = []
+                while current is not None:
+                    path.append(current)
+                    current = parent[current]
+                return path[::-1]  # Umkehren
+            
+            # Besuche alle Nachbarn mit positiver Restkapazität
+            if current in residual:
+                for neighbor in residual[current]:
+                    if neighbor not in visited and residual[current][neighbor] > 0:
+                        visited.add(neighbor)
+                        parent[neighbor] = current
+                        queue.append(neighbor)
+        
+        return None  # Kein Pfad gefunden
+    
+    # Ford-Fulkerson Hauptschleife
+    max_flow = 0
+    
+    while True:
+        # Finde erweiternden Pfad mit BFS
+        path = bfs_find_path(source_id, target)
+        
+        if path is None:
+            break  # Kein erweiternder Pfad mehr → Fertig!
+        
+        # Berechne Bottleneck-Kapazität (Minimum auf Pfad)
+        bottleneck = float('inf')
+        for i in range(len(path) - 1):
+            u, v = path[i], path[i + 1]
+            bottleneck = min(bottleneck, residual[u][v])
+        
+        # Erhöhe Flow entlang des Pfads
+        for i in range(len(path) - 1):
+            u, v = path[i], path[i + 1]
+            
+            # Forward Edge: Reduziere Restkapazität
+            residual[u][v] -= bottleneck
+            
+            # Backward Edge: Erhöhe Restkapazität (Undo-Möglichkeit)
+            if v not in residual:
+                residual[v] = {}
+            if u not in residual[v]:
+                residual[v][u] = 0
+            residual[v][u] += bottleneck
+        
+        # Erhöhe Gesamt-Flow
+        max_flow += bottleneck
+    
+    return max_flow

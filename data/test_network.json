@@ -5,7 +5,8 @@
         {"id": "A1", "type": "delivery"},
         {"id": "A2", "type": "delivery"},
         {"id": "B1", "type": "delivery"},
-        {"id": "B2", "type": "delivery"}
+        {"id": "B2", "type": "delivery"},
+        {"id": "C1", "type": "delivery"}
     ],
     "edges": [
         {
@@ -49,6 +50,27 @@
             "energy": 7,
             "capacity": 2,
             "bidirectional": true
+        },
+        {
+            "from": "B1",
+            "to": "C1",
+            "energy": 4,
+            "capacity": 3,
+            "bidirectional": true
+        },
+        {
+            "from": "C1",
+            "to": "HUB",
+            "energy": 9,
+            "capacity": 2,
+            "bidirectional": false
+        },
+        {
+            "from": "B2",
+            "to": "C1",
+            "energy": 11,
+            "capacity": 2,
+            "bidirectional": false
         }
     ]
 }
