@@ -3,10 +3,7 @@ import json
 from graph import Graph, Node, Edge
 
 
-# ============================================================
-# BASISFUNKTIONEN (B1-B3)
-# ============================================================
-
+#B1-B3
 def load_network(filename):
     """B1: Lädt ein Drohnennetzwerk aus einer JSON-Datei."""
     
@@ -49,10 +46,7 @@ def load_network(filename):
 
 
 def set_restricted(graph, from_node_id, to_node_id, restricted_status=True):
-    """B2: Setzt einen Flugkorridor auf gesperrt oder frei.
-    
-    Wichtig: Sperrt nur die angegebene Richtung, nicht automatisch die Gegenrichtung!
-    """
+    """B2: Setzt einen Flugkorridor auf gesperrt oder frei."""
     
     for edge in graph.get_neighbors(from_node_id):
         if edge.to_node == to_node_id:
@@ -127,15 +121,10 @@ def update_edge_energy(graph, from_node_id, to_node_id, new_energy):
     print(f"❌ Fehler: Kante von {from_node_id} nach {to_node_id} wurde nicht gefunden.")
 
 
-# ============================================================
-# ANALYSEFUNKTIONEN (F1-F6)
-# ============================================================
+#F1-F6
 
 def check_reachability(graph, start_node_id):
-    """
-    F1: Prüft, welche Knoten von einem Startknoten aus erreichbar sind.
-    Verwendet BFS (Breadth-First Search).
-    """
+    """F1: Prüft, welche Knoten von einem Startknoten aus erreichbar sind, Verwendet BFS"""
     from algorithms import bfs_reachable
     
     # Validierung
@@ -199,10 +188,7 @@ def check_reachability(graph, start_node_id):
 
 
 def find_route(graph, start_node_id, end_node_id):
-    """
-    F2: Findet die energieeffizienteste Route zwischen zwei Knoten.
-    Verwendet Dijkstra-Algorithmus.
-    """
+    """F2: Findet die energieeffizienteste Route zwischen zwei Knoten, verwendet dijkstra Algortihmus"""
     from algorithms import dijkstra_shortest_path
     
     # Validierung
@@ -269,10 +255,7 @@ def find_route(graph, start_node_id, end_node_id):
 
 
 def analyze_network_resilience(graph):
-    """
-    F4: Analysiert die Ausfallsicherheit des Netzwerks.
-    Findet kritische Verbindungen (Bridges), deren Ausfall das Netzwerk trennt.
-    """
+    """ F4: Analysiert die Ausfallsicherheit des Netzwerks. Findet kritische Verbindungen (Bridges), deren Ausfall das Netzwerk trennt."""
     from algorithms import find_bridges, find_connected_components
     
     print(f"\n{'='*60}")
@@ -290,15 +273,13 @@ def analyze_network_resilience(graph):
             print(f"   Teil {i}: {nodes_list} ({len(component)} Knoten)")
         print()
     
-    # Bridges finden
     bridges = find_bridges(graph)
     
-    # Zähle Kanten und Korridore
     total_corridors = 0
     active_corridors = 0
     restricted_corridors = 0
     
-    # Zähle bidirektionale Kanten nur einmal
+    # Zähle bidirektionale Kanten 
     counted_edges = set()
     total_edges = 0
     active_edges = 0
@@ -391,7 +372,7 @@ def analyze_network_resilience(graph):
                         break
         
     
-    # Sackgassen-Analyse
+    # wir schauen nach "sackgassen"
     from algorithms import find_dead_ends
     
     # Finde alle Verteilzentren (Hubs)
@@ -421,7 +402,6 @@ def analyze_network_resilience(graph):
             print("   Füge Rückrouten hinzu, damit Drohnen nicht in Sackgassen")
             print("   festhangen. Prüfe die Korridore auf Einbahnstraßen!")
     
-    # Statistik
     if active_corridors > 0:
         critical_percentage = (critical_corridors / active_corridors) * 100
         
@@ -433,9 +413,8 @@ def analyze_network_resilience(graph):
         print(f"   • Kritische Korridore: {critical_corridors} (entspricht {critical_edges} Kanten)")
         print(f"   • Kritikalität: {critical_percentage:.1f}%")
         
-        # Bewertung
         if len(components) > 1:
-            # Netzwerk ist getrennt → Automatisch KRITISCH
+            # netzwerk ist getrennt -> Automatisch kritisch 
             if critical_percentage == 0:
                 individual_rating = "AUSGEZEICHNET ✓✓✓"
             elif critical_percentage < 20:
@@ -449,7 +428,7 @@ def analyze_network_resilience(graph):
             print(f"    Das Netzwerk ist in {len(components)} Teile getrennt!")
             print(f"    Resilienz der einzelnen Teile: {individual_rating}")
         else:
-            # Netzwerk ist zusammenhängend → Normale Bewertung
+            # netzwerk ist zusammenhängend → normale bewertung
             if critical_percentage == 0:
                 resilience = "AUSGEZEICHNET ✓✓✓"
             elif critical_percentage < 20:
@@ -467,10 +446,7 @@ def analyze_network_resilience(graph):
 
 
 def calculate_communication_network(graph):
-    """
-    F6: Berechnet ein Kommunikationsnetz mit minimalen Gesamtkosten.
-    Nutzt den Minimum Spanning Tree (Kruskal).
-    """
+    """F6: Berechnet ein Kommunikationsnetz mit minimalen Gesamtkosten, nutzt den Minimum Spanning Tree (Kruskal)"""
     from algorithms import minimum_spanning_network
 
     print(f"\n{'='*60}")
@@ -501,28 +477,11 @@ def calculate_communication_network(graph):
     return edges, total_cost
 
 
-# ============================================================
-# F3: Lieferkapazität berechnen
-# ============================================================
-
 def calculate_delivery_capacity(graph, source_id, target_ids):
-    """
-    F3: Berechnet die maximale Lieferkapazität von einem Verteilzentrum
-    zu einem städtischen Gebiet (mehrere Lieferorte).
-    
-    Verwendet Ford-Fulkerson Algorithmus (mit BFS = Edmonds-Karp).
-    
-    PARAMETER:
-        graph: Das Graphen-Objekt
-        source_id (str): ID des Startknotens (Verteilzentrum)
-        target_ids (list): Liste der Zielknoten-IDs (Lieferorte im Gebiet)
-    
-    RÜCKGABE:
-        int: Maximale Anzahl Drohnen, die gleichzeitig geliefert werden können
-    """
+    """F3: Berechnet die maximale Lieferkapazität von einem Verteilzentrum zu einem städtischen Gebiet"""
     from algorithms import ford_fulkerson_max_flow
     
-    # Validierung 1: Startknoten existiert
+    # validierung 1: existiert Startknoten
     if source_id not in graph.nodes:
         print(f"❌ Fehler: Startknoten '{source_id}' existiert nicht.")
         return 0
@@ -540,13 +499,13 @@ def calculate_delivery_capacity(graph, source_id, target_ids):
         print(f"   Bitte gib mindestens einen Lieferort an.")
         return 0
     
-    # Validierung 4: Alle Zielknoten existieren
+    # Validierung 4: alle Zielknoten existieren
     for target_id in target_ids:
         if target_id not in graph.nodes:
             print(f"❌ Fehler: Zielknoten '{target_id}' existiert nicht.")
             return 0
     
-    # Validierung 5: Alle Zielknoten sind Lieferorte
+    # validierung 5: Alle Zielknoten sind Lieferorte
     for target_id in target_ids:
         if graph.nodes[target_id].type != "delivery":
             print(f"❌ Fehler: '{target_id}' ist kein Lieferort.")
@@ -566,10 +525,8 @@ def calculate_delivery_capacity(graph, source_id, target_ids):
         print(f"   Bitte gib jeden Lieferort nur einmal an.")
         return 0
     
-    # Berechne Max-Flow
     max_flow = ford_fulkerson_max_flow(graph, source_id, target_ids)
-    
-    # Ausgabe
+ 
     print(f"\n📊 Lieferkapazität berechnet")
     print(f"{'─' * 60}")
     print(f"   Von: {source_id} ({graph.nodes[source_id].type})")

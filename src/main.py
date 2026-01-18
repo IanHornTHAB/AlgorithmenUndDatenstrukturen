@@ -1,9 +1,3 @@
-"""
-Drohnen-Planungstool - Interaktives Terminal-Menü
-Hauptprogramm für die Verwaltung und Analyse des Drohnennetzwerks
-"""
-
-
 from functions import (
     load_network,
     set_restricted,
@@ -58,10 +52,7 @@ class CancelOperation(Exception):
 
 
 def show_available_nodes(network):
-    """
-    Zeigt alle verfügbaren Knoten im Netzwerk an.
-    Hilfsfunktion für Knoten-Eingaben.
-    """
+    """Zeigt alle verfügbaren Knoten im Netzwerk an."""
     print("\n   Verfügbare Knoten:")
     
     # Gruppiere nach Typ
@@ -88,21 +79,7 @@ def show_available_nodes(network):
 
 
 def get_valid_input(prompt, allow_empty=False, allow_cancel=True):
-    """
-    Hilfsfunktion für Eingabe-Validierung.
-    Stellt sicher, dass der Nutzer etwas eingibt.
-    
-    PARAMETER:
-        prompt (str): Der Eingabe-Prompt
-        allow_empty (bool): Erlaubt leere Eingaben
-        allow_cancel (bool): Erlaubt Abbruch mit Enter bei leerer Eingabe
-    
-    RÜCKGABE:
-        str: Die Benutzereingabe
-    
-    EXCEPTION:
-        CancelOperation: Wird geworfen, wenn der User abbricht
-    """
+
     while True:
         user_input = input(prompt).strip()
         
@@ -211,13 +188,12 @@ def handle_remove_restricted(network):
     """Option 8: Sperrzone aufheben (B2)"""
     print("\n✅ Sperrzone aufheben")
     
-    # Finde alle gesperrten Korridore (jede Richtung einzeln!)
+    # Finde alle gesperrten Korridore, jede Richtung einzeln
     restricted_corridors = []
     
     for node_id in network.nodes:
         for edge in network.get_neighbors(node_id):
             if edge.restricted:
-                # Jede Richtung einzeln zählen!
                 restricted_corridors.append((edge.from_node, edge.to_node, edge.energy))
     
     if not restricted_corridors:
@@ -260,7 +236,7 @@ def handle_add_node(network):
     print("\n➡️ Neuen Knoten hinzufügen")
     node_id = get_valid_input("   Knoten-ID (z.B. CHARGE2): ").upper()
     
-    # Frühe Validierung: Prüfe, ob Knoten bereits existiert
+    # frühe validierung, wir prüfen ob Knoten bereits existiert
     if node_id in network.nodes:
         print(f"\n❌ Fehler: Knoten '{node_id}' existiert bereits.")
         input("\n⏎ Drücke Enter zum Fortfahren...")
