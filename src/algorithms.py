@@ -310,14 +310,14 @@ def minimum_spanning_network(graph):
 
 def ford_fulkerson_max_flow(graph, source_id, sink_ids):
     """
-    Berechnet den maximalen Flow von einer Quelle zu einer oder mehreren Senken.
+    Berechnet den maximalen Flow von einem Start zu einer oder mehreren Senken.
     
     Verwendet Ford-Fulkerson Algorithmus mit BFS (Edmonds-Karp Variante).
     Findet iterativ erweiternde Pfade im Restgraphen und erhöht den Flow.
     
     PARAMETER:
         graph: Das Graphen-Objekt
-        source_id (str): ID des Quellknotens (z.B. Verteilzentrum)
+        source_id (str): ID des Startknotens (z.B. Verteilzentrum)
         sink_ids (list): Liste der Zielknoten-IDs (z.B. Lieferorte)
     
     RÜCKGABE:
@@ -433,3 +433,42 @@ def ford_fulkerson_max_flow(graph, source_id, sink_ids):
         max_flow += bottleneck
     
     return max_flow
+
+
+# ============================================================
+# HILFSFUNKTION: Sackgassen-Erkennung (F4)
+# ZWECK: Findet Knoten, die vom Hub erreichbar sind, aber keine Rückroute haben
+# KOMPLEXITÄT: O(V × (V + E))
+# ============================================================
+
+def find_dead_ends(graph, hub_id):
+    """
+    Findet Sackgassen: Knoten, die vom Hub erreichbar sind,
+    aber von denen man nicht zurück zum Hub kommt.
+    
+    PARAMETER:
+        graph: Das Graphen-Objekt
+        hub_id (str): ID des Verteilzentrums (Hub)
+    
+    RÜCKGABE:
+        list: Liste der Knoten-IDs, die Sackgassen sind
+    
+    KOMPLEXITÄT: O(V × (V + E))
+        - Für jeden Knoten wird ein BFS durchgeführt
+        - BFS hat Komplexität O(V + E)
+    """
+    # 1. Finde alle vom Hub erreichbaren Knoten
+    reachable_from_hub = bfs_reachable(graph, hub_id)
+    
+    # 2. Prüfe für jeden Knoten, ob Hub von dort erreichbar ist
+    dead_ends = []
+    for node_id in reachable_from_hub:
+        if node_id == hub_id:
+            continue
+        
+        # Prüfe Rückweg: Ist Hub von node_id aus erreichbar?
+        reachable_from_node = bfs_reachable(graph, node_id)
+        if hub_id not in reachable_from_node:
+            dead_ends.append(node_id)
+    
+    return dead_ends

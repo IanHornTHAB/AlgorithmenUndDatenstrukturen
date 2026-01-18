@@ -56,6 +56,11 @@ def set_restricted(graph, from_node_id, to_node_id, restricted_status=True):
     
     for edge in graph.get_neighbors(from_node_id):
         if edge.to_node == to_node_id:
+            # Prüfe, ob bereits gesperrt (nur bei Sperrung)
+            if restricted_status and edge.restricted:
+                print(f"⚠️  Korridor {from_node_id} → {to_node_id} ist bereits gesperrt.")
+                return
+            
             edge.restricted = restricted_status
                 
             status_text = "gesperrt" if restricted_status else "freigegeben"
@@ -138,6 +143,13 @@ def check_reachability(graph, start_node_id):
         print(f"❌ Fehler: Knoten '{start_node_id}' existiert nicht.")
         return
     
+    start_node = graph.nodes[start_node_id]
+    if start_node.type != "distributor":
+        print(f"❌ Fehler: '{start_node_id}' ist kein Verteilzentrum.")
+        print(f"   Typ: {start_node.type}")
+        print(f"   Nur Verteilzentren (distributor) können als Startpunkt verwendet werden.")
+        return
+    
     print(f"\n{'='*50}")
     print(f"ERREICHBARKEITSANALYSE von '{start_node_id}'")
     print(f"{'='*50}\n")
@@ -200,6 +212,20 @@ def find_route(graph, start_node_id, end_node_id):
     
     if end_node_id not in graph.nodes:
         print(f"❌ Fehler: Zielknoten '{end_node_id}' existiert nicht.")
+        return
+    
+    start_node = graph.nodes[start_node_id]
+    if start_node.type != "distributor":
+        print(f"❌ Fehler: '{start_node_id}' ist kein Verteilzentrum.")
+        print(f"   Typ: {start_node.type}")
+        print(f"   Nur Verteilzentren (distributor) können als Startpunkt verwendet werden.")
+        return
+    
+    end_node = graph.nodes[end_node_id]
+    if end_node.type != "delivery":
+        print(f"❌ Fehler: '{end_node_id}' ist kein Lieferort.")
+        print(f"   Typ: {end_node.type}")
+        print(f"   Nur Lieferorte (delivery) können als Ziel verwendet werden.")
         return
     
     if start_node_id == end_node_id:
@@ -364,16 +390,36 @@ def analyze_network_resilience(graph):
                         print(f"      ⚠️  Einzige Verbindung - KEINE alternative Route!")
                         break
         
-        # Empfehlungen
-        print(f"\n{'─'*60}")
-        print("💡 EMPFEHLUNGEN zur Verbesserung der Ausfallsicherheit:\n")
-        print("   1. Füge alternative Routen zu den kritischen Korridoren hinzu")
-        print("   2. Erhöhe die Redundanz durch zusätzliche Verbindungen")
-        print("   3. Priorisiere Wartung und Überwachung dieser Korridore")
-        print("   4. Erstelle Notfallpläne für den Ausfall dieser Verbindungen")
+    
+    # Sackgassen-Analyse
+    from algorithms import find_dead_ends
+    
+    # Finde alle Verteilzentren (Hubs)
+    hubs = [node_id for node_id, node in graph.nodes.items() if node.type == "distributor"]
+    
+    if hubs:
+        all_dead_ends = {}
+        for hub_id in hubs:
+            dead_ends = find_dead_ends(graph, hub_id)
+            if dead_ends:
+                all_dead_ends[hub_id] = dead_ends
         
-        if len(components) > 1:
-            print("   5. ⚠️  WICHTIG: Stelle Verbindung zwischen den Netzwerkteilen wieder her!")
+        if all_dead_ends:
+            print(f"\n{'─'*60}")
+            print("⚠️  SACKGASSEN GEFUNDEN:\n")
+            print("Die folgenden Knoten sind vom Hub erreichbar, aber")
+            print("Drohnen können von dort NICHT zurück zum Hub fliegen!\n")
+            
+            for hub_id, dead_ends in all_dead_ends.items():
+                print(f"Von {hub_id} aus:")
+                for node_id in dead_ends:
+                    node = graph.nodes[node_id]
+                    print(f"   • {node_id} ({node.type}) - keine Rückkehr möglich")
+                print()
+            
+            print("💡 EMPFEHLUNG:")
+            print("   Füge Rückrouten hinzu, damit Drohnen nicht in Sackgassen")
+            print("   festhangen. Prüfe die Korridore auf Einbahnstraßen!")
     
     # Statistik
     if active_corridors > 0:
@@ -449,6 +495,7 @@ def calculate_communication_network(graph):
         print(f"  {idx}. {node_a} <-> {node_b} (Kosten: {cost})")
 
     print(f"\nGesamtkosten: {total_cost}")
+    print(f"\n💡 Das Netzwerk besteht aus  ")
     print(f"\n{'='*60}\n")
 
     return edges, total_cost
@@ -467,7 +514,7 @@ def calculate_delivery_capacity(graph, source_id, target_ids):
     
     PARAMETER:
         graph: Das Graphen-Objekt
-        source_id (str): ID des Quellknotens (Verteilzentrum)
+        source_id (str): ID des Startknotens (Verteilzentrum)
         target_ids (list): Liste der Zielknoten-IDs (Lieferorte im Gebiet)
     
     RÜCKGABE:
@@ -475,12 +522,12 @@ def calculate_delivery_capacity(graph, source_id, target_ids):
     """
     from algorithms import ford_fulkerson_max_flow
     
-    # Validierung 1: Quellknoten existiert
+    # Validierung 1: Startknoten existiert
     if source_id not in graph.nodes:
-        print(f"❌ Fehler: Quellknoten '{source_id}' existiert nicht.")
+        print(f"❌ Fehler: Startknoten '{source_id}' existiert nicht.")
         return 0
     
-    # Validierung 2: Quellknoten ist ein Verteilzentrum
+    # Validierung 2: Startknoten ist ein Verteilzentrum
     if graph.nodes[source_id].type != "distributor":
         print(f"❌ Fehler: '{source_id}' ist kein Verteilzentrum.")
         print(f"   Typ: {graph.nodes[source_id].type}")
@@ -533,11 +580,6 @@ def calculate_delivery_capacity(graph, source_id, target_ids):
     print(f"   zu den Lieferorten im Gebiet fliegen, ohne dass Korridore")
     print(f"   überlastet werden.")
     
-    # Zusätzliche Informationen
-    print(f"\n📋 Details:")
-    print(f"   • Berücksichtigt Korridor-Kapazitäten")
-    print(f"   • Berücksichtigt gesperrte Korridore")
-    print(f"   • Findet optimale Routenverteilung")
-    print(f"   • Algorithmus: Ford-Fulkerson (Edmonds-Karp)")
+
     
     return max_flow
