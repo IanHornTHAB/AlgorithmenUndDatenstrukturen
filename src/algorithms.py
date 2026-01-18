@@ -58,10 +58,10 @@ def bfs_reachable(graph, start_node_id):
         return set()
 
     visited = set()
-    queue = deque([start_node_id])
-    visited.add(start_node_id)
+    queue = deque([start_node_id]) #fifo
+    visited.add(start_node_id) # markiert direkt damit es keine doppelten einträge gibt
 
-    while queue:
+    while queue: #solang noch was in der queue ist 
         current_node_id = queue.popleft()
 
         for edge in graph.get_neighbors(current_node_id):
