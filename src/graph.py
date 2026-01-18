@@ -147,6 +147,7 @@ class Graph:
                     edge_groups.append((node_id, edge.to_node, edge.bidirectional, directions))
         
         # Zeige alle Kanten gruppiert
+        # enumerate läuft über die liste und startet bei 1, die ausgabe wird dann automatisch nummeriert   
         for i, (from_node, to_node, is_bidirectional, directions) in enumerate(edge_groups, 1):
             arrow = "↔" if is_bidirectional else "→"
             output += f"\n{i}. {from_node} {arrow} {to_node}\n"
